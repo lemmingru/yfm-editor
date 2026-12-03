@@ -1,6 +1,6 @@
 [package]
 name = "yfm-editor"
-version = "0.5.1"
+version = "0.5.2"
 description = "Native YFM markdown editor"
 authors = ["Alexey Melekhin"]
 license = "MIT"
@@ -24,6 +24,7 @@ log = "0.4"
 tauri = { version = "2.12.5", features = ["protocol-asset"] }
 tauri-plugin-log = "2.10.1"
 tauri-plugin-dialog = "2.8.3"
+tauri-plugin-opener = "2.7.3"
 tauri-plugin-window-state = "2.5.0"
 notify-debouncer-full = { version = "0.6.0", features = ["crossbeam-channel"] }
 

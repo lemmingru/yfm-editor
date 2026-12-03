@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.2] - 2026-12-03
+
+### Fixed
+
+- The link popup in the desktop editor opens HTTP and HTTPS links in the default browser. Query parameters and fragments are preserved.
+
 ## [0.5.1] - 2026-11-15
 
 ### Added
