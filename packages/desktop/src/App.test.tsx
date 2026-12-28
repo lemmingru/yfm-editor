@@ -82,7 +82,6 @@ vi.mock('@gravity-ui/uikit', () => ({
   SegmentedRadioGroup: ({children}: {children: React.ReactNode}) => <div>{children}</div>,
 }));
 
-vi.mock('@gravity-ui/markdown-editor', () => ({configure: vi.fn(), Lang: {En: 'en'}}));
 vi.mock('@yfm-editor/core', () => ({
   EditorPane: ({
     markup,
@@ -92,6 +91,7 @@ vi.mock('@yfm-editor/core', () => ({
     registerReplaceContent,
     registerCopyAgentContext,
     reloadBanner,
+    reading,
     outlineOpen,
     onOutlineOpenChange,
   }: {
@@ -102,6 +102,7 @@ vi.mock('@yfm-editor/core', () => ({
     registerReplaceContent: (fn: (value: string) => void) => void;
     registerCopyAgentContext: (fn: () => Promise<{status: 'no-context'}>) => void;
     reloadBanner: React.ReactNode;
+    reading: boolean;
     outlineOpen: boolean;
     onOutlineOpenChange: (open: boolean) => void;
   }) => {
@@ -113,6 +114,7 @@ vi.mock('@yfm-editor/core', () => ({
       <div>
         <output data-testid="markup">{markup}</output>
         <button onClick={() => onDirtyChange(true)}>make-dirty</button>
+        <output data-testid="reading">{String(reading)}</output>
         <output data-testid="outline-open">{String(outlineOpen)}</output>
         <button onClick={() => onOutlineOpenChange(!outlineOpen)}>outline-toggle</button>
         {reloadBanner}
@@ -144,6 +146,21 @@ describe('desktop application workflow', () => {
     ]) {
       mock.mockReset().mockResolvedValue(undefined);
     }
+  });
+
+  it('opens files in reading mode when requested and keeps new documents editable', async () => {
+    localStorage.setItem('yfm-editor.preferences', JSON.stringify({defaultMode: 'reading', openBehavior: 'sameWindow'}));
+    mocks.frontendReady.mockResolvedValue(['/cold.md']);
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('reading')).toHaveTextContent('true'));
+    expect(screen.getByText('readOnly')).toBeInTheDocument();
+    const menu = mocks.windowListeners.get('menu-action')!;
+    act(() => menu({payload: 'toggle-reading'}));
+    expect(screen.getByTestId('reading')).toHaveTextContent('false');
+    expect(screen.queryByText('readOnly')).not.toBeInTheDocument();
+    act(() => menu({payload: 'toggle-reading'}));
+    await act(async () => menu({payload: 'new'}));
+    expect(screen.getByTestId('reading')).toHaveTextContent('false');
   });
 
   it('loads a cold-start document and starts watching it', async () => {

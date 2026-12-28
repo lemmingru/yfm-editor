@@ -1,5 +1,62 @@
 # Changelog
 
+## [0.6.4] - 2026-12-28
+
+### Fixed
+
+- Switching back from reading or preview no longer opens a collapsed section
+  above the current passage in WebKit. Repeated mode changes reuse the same
+  source position until the document or scroll position changes.
+- Nested list items now use their own text height for positioning. The visual
+  editor restores the position as soon as its content is attached.
+
+## [0.6.3] - 2026-12-28
+
+### Fixed
+
+- Switching between WYSIWYG, Markdown, preview, split view and reading keeps
+  the current passage in view. Both panes follow the position in split view.
+- Dragging to select text in a long WYSIWYG document after scrolling no longer
+  extends the selection to an earlier part of the document.
+
+## [0.6.2] - 2026-12-28
+
+### Fixed
+
+- Reading mode disables the editor settings gear and closes its menu if it
+  was open. Returning to editing restores the settings.
+
+## [0.6.1] - 2026-12-28
+
+### Changed
+
+- Reading mode keeps the toolbar visible and dims editing controls. The same
+  book button enters and leaves reading mode. The status bar shows **Read only**.
+- Press ⌘F or Ctrl+F to search the reader. Esc closes search or an open dialog
+  first, then returns to editing.
+
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- Reading mode with document outline, zoom and a gallery of resolved images.
+  Press ⌥⌘R to read the current draft or return to editing.
+- Russian and English slash menu shortcuts for formulas, diagrams and YFM blocks.
+- Table cell selection, background controls and independent horizontal and
+  vertical alignment, multiline checkbox labels and code wrapping controls.
+
+### Changed
+
+- Upgraded to Gravity UI Markdown Editor 16, UIKit 8, Diplodoc Transform 5
+  and markdown-it 15. Reading and split preview share Markdown Viewer 1.
+- WYSIWYG now writes image sizes as width and height attributes and YFM cell
+  alignment as halign and valign. Generic Markdown attributes can become text.
+- The macOS build signs the complete application bundle ad hoc by default.
+
+### Fixed
+
+- Toggling spell checking no longer recreates the editor and discards unsaved edits.
+
 ## [0.5.2] - 2026-12-03
 
 ### Fixed

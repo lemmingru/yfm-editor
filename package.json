@@ -1,13 +1,13 @@
 {
   "name": "yfm-editor-monorepo",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.6.4",
   "description": "Monorepo for the YFM editor: a shared platform-agnostic core plus a Tauri desktop app (a VS Code extension is planned).",
   "license": "MIT",
   "author": "Alexey Melekhin",
   "repository": {
     "type": "git",
-    "url": "https://github.com/alxmelekhin/yfm-editor.git"
+    "url": "https://github.com/lemmingru/yfm-editor.git"
   },
   "type": "module",
   "workspaces": [
@@ -30,6 +30,9 @@
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "markdown-it": "15.0.3"
   },
   "engines": {
     "node": "^24.0.0 || >=26.0.0",

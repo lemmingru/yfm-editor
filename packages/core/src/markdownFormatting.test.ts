@@ -1,9 +1,10 @@
 import {describe, expect, it} from 'vitest';
-import type {Extension} from '@gravity-ui/markdown-editor';
-import {ExtensionsManager} from '@gravity-ui/markdown-editor/_/core/index.js';
-import {FullSpecsPreset} from '@gravity-ui/markdown-editor/_/presets/full-specs.js';
-import {MermaidSpecs} from '@gravity-ui/markdown-editor/_/extensions/additional/Mermaid/MermaidSpecs/index.js';
-import {LatexSpecsExtension} from '@gravity-ui/markdown-editor-latex-extension/specs';
+import type {Extension} from '@gravity-ui/markdown-editor/wysiwyg/core';
+import {ExtensionsManager} from '@gravity-ui/markdown-editor/wysiwyg/core';
+import {FoldingHeadingSpecs} from '@gravity-ui/markdown-editor-yfm-folding-heading-extension/wysiwyg/specs';
+import {FullSpecsPreset} from '@gravity-ui/markdown-editor/_/wysiwyg/presets/full-specs.js';
+import {MermaidSpecs} from '@gravity-ui/markdown-editor-yfm-mermaid-extension/wysiwyg/specs';
+import {LatexSpecsExtension} from '@gravity-ui/markdown-editor-yfm-latex-extension/wysiwyg/specs';
 import {GitFriendlyFormatting, wysiwygEscapeConfig} from './markdownFormatting';
 
 /** The same document model `EditorPane` builds, without the UI layer. */
@@ -12,6 +13,7 @@ const extensions: Extension = (builder) => {
   builder.use(LatexSpecsExtension, {});
   builder.use(MermaidSpecs, {});
   builder.use(GitFriendlyFormatting);
+  builder.use(FoldingHeadingSpecs);
 };
 
 /**
@@ -64,6 +66,10 @@ const documents: Record<string, string> = {
   'block formula': '$$E = mc^2\n$$\n',
   'Mermaid diagram': '```mermaid\ngraph LR\n  A[Редактор] --> B[Предпросмотр]\n```\n',
   'code containing a shorter fence': '````markdown\n```js\nconst x = 1;\n```\n````\n',
+  'multiline checkbox': '[ ] **First**\nSecond\n',
+  'folding heading': '##+ Details {#details}\n',
+  'sized image': '![Scheme](./figure.png){width="320" height="180"}\n',
+  'YFM table cell attributes': '#|\n||::{bg="blue" halign="center" valign="bottom"}\n\nValue\n\n||\n|#\n',
   'YFM note': '{% note info "Важно" %}\n\nПримечание.\n\n{% endnote %}\n',
   'YFM cut': '{% cut "Подробности" %}\n\nСкрытый текст.\n\n{% endcut %}\n',
   'YFM tabs':

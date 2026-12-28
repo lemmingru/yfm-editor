@@ -46,6 +46,7 @@ pub(crate) struct MenuLabels {
     toggle_theme: String,
     spell_check: String,
     toggle_outline: String,
+    toggle_reading: String,
 }
 
 impl Default for MenuLabels {
@@ -81,6 +82,7 @@ impl Default for MenuLabels {
             toggle_theme: "Toggle Theme".into(),
             spell_check: "Check Spelling".into(),
             toggle_outline: "Document Outline".into(),
+            toggle_reading: "Reading Mode".into(),
         }
     }
 }
@@ -257,6 +259,9 @@ pub(crate) fn build_app_menu(
     let spell_check = CheckMenuItemBuilder::with_id("toggle-spellcheck", &labels.spell_check)
         .checked(spellcheck_enabled)
         .build(app)?;
+    let toggle_reading = MenuItemBuilder::with_id("toggle-reading", &labels.toggle_reading)
+        .accelerator("CmdOrCtrl+Alt+R")
+        .build(app)?;
     let toggle_outline = MenuItemBuilder::with_id("toggle-outline", &labels.toggle_outline)
         .accelerator("CmdOrCtrl+Alt+O")
         .build(app)?;
@@ -265,6 +270,7 @@ pub(crate) fn build_app_menu(
         .item(&zoom_out)
         .item(&zoom_reset)
         .separator()
+        .item(&toggle_reading)
         .item(&toggle_outline)
         .item(&toggle_theme)
         .separator()

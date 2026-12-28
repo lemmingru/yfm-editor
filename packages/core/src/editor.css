@@ -113,7 +113,8 @@
   color: var(--g-color-text-secondary);
 }
 
-.document-outline-toggle > span {
+.document-outline-toggle > span,
+.reading-toggle > span {
   display: flex;
   align-items: center;
 }
@@ -130,11 +131,20 @@
   }
 }
 
+.document-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  --app-toolbar-window-inset: 16px;
+}
+
 .main__editor {
   /* Roomier gutters; inner editor/preview inherit this custom property. */
   --g-md-editor-padding: 24px;
-  --app-toolbar-window-inset: 16px;
-  --g-md-toolbar-sticky-padding: 0 var(--app-toolbar-window-inset);
+  --g-md-toolbar-sticky-top-gap: 0px;
+  --g-md-toolbar-sticky-padding: 4px var(--app-toolbar-window-inset);
 
   flex: 1;
   min-height: 0;
@@ -145,13 +155,23 @@
 .main__editor [data-layout='sticky-toolbar'] {
   box-sizing: border-box;
   width: 100%;
-  padding-inline: var(--app-toolbar-window-inset);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 4px var(--app-toolbar-window-inset);
   background: var(--g-color-base-background);
   border-bottom: 1px solid var(--g-color-line-generic);
 }
 
 .main__editor .g-md-editor-sticky_sticky-active:not(.g-md-editor-sticky_clear)::before {
   display: none;
+}
+
+/* ProseMirror clamps drag coordinates to its own bounding box. Keep that
+ * box as tall as the document, even several screens below the first page. */
+.main__editor .g-md-wysiwyg-editor__editor > .ProseMirror.yfm-editor {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 100%;
 }
 
 /* The search popup (both its compact and expanded "search & replace" views) is
@@ -168,7 +188,18 @@
   margin-block-start: 34px !important;
 }
 
-/* Split-mode preview */
+/* Gravity measures source line offsets relative to the scrolling preview. */
+.main__editor .g-md-markup-preview__outer {
+  position: relative;
+}
+
+.g-md-markup-preview__outer > .line[data-line="-1"] {
+  position: absolute;
+  top: 0;
+  height: 1px;
+}
+
+
 .preview {
   padding: 16px;
   overflow: auto;
@@ -246,4 +277,104 @@ body.g-root_theme_dark .yfm .hljs-meta-keyword,
 body.g-root_theme_dark .yfm .hljs-doctag,
 body.g-root_theme_dark .yfm .hljs-name {
   color: #ff7b72;
+}
+
+.document-navigation {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding-inline-end: 8px;
+  margin-inline-end: 8px;
+  border-inline-end: 1px solid var(--g-color-line-generic);
+}
+
+.document-navigation_standalone {
+  height: 36px;
+  padding-inline: var(--app-toolbar-window-inset);
+  border-bottom: 1px solid var(--g-color-line-generic);
+}
+
+.document-navigation .reading-toggle[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--g-color-line-brand);
+  color: var(--g-color-text-brand);
+  background: var(--g-color-base-selection);
+  border-radius: 6px;
+}
+
+/* Keep Gravity's actual toolbar and its settings in place. Only the reader
+ * scrolls in this mode. The editor engines retain their selection and undo. */
+.document-pane_reading > .main__editor {
+  flex: none;
+  height: auto;
+  overflow: visible;
+}
+
+.document-pane_reading .g-md-editor-component__editor-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.document-pane_reading :is(.g-md-wysiwyg-editor__editor, .g-md-markup-editor__editor,
+  .g-md-editor-component__preview-wrapper, .g-md-editor-component__resizer, .g-md-markup-preview__outer) {
+  display: none;
+}
+
+.document-pane_reading [inert] {
+  pointer-events: none;
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.reload-banner-slot:empty {
+  display: none;
+}
+
+.reader {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.reader-search {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--g-color-line-generic);
+  color: var(--g-color-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reader-search input,
+.reader-search button {
+  min-width: 0;
+  border: 1px solid var(--g-color-line-generic);
+  border-radius: 6px;
+  background: var(--g-color-base-background);
+  color: var(--g-color-text-primary);
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.reader-search button {
+  cursor: pointer;
+}
+
+.reader__body {
+  outline: none;
+  overscroll-behavior: contain;
+}
+
+.reader__body .preview {
+  max-width: 800px;
+  padding: 32px clamp(24px, 5vw, 72px) 25vh;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.preview img[role='button'] {
+  cursor: zoom-in;
 }

@@ -1,4 +1,4 @@
-import type {EscapeConfig, ExtensionAuto, SerializerNodeToken} from '@gravity-ui/markdown-editor';
+import type {EscapeConfig, ExtensionAuto, SerializerNodeToken} from '@gravity-ui/markdown-editor/wysiwyg/core';
 import {Plugin} from '@gravity-ui/markdown-editor/pm/state';
 import {
   HtmlAttr,
@@ -7,11 +7,11 @@ import {
   headingNodeName,
   renderYfmHeadingAttributes,
   renderYfmHeadingMarkup,
-} from '@gravity-ui/markdown-editor/specs';
+} from '@gravity-ui/markdown-editor/wysiwyg/extensions/specs';
 import {
   CellAlign,
   TableAttrs,
-} from '@gravity-ui/markdown-editor/_/extensions/markdown/Table/TableSpecs/const.js';
+} from '@gravity-ui/markdown-editor/_/wysiwyg/extensions/markdown/Table/TableSpecs/const.js';
 
 /**
  * Characters the serializer escapes anywhere in a text run.
@@ -144,7 +144,7 @@ export const GitFriendlyFormatting: ExtensionAuto = (builder) => {
       ...prev,
       getAttrs: (token, tokens, index) => ({
         ...prev.getAttrs?.(token, tokens, index),
-        [cellAlignExplicitAttr]: (token.attrGet('style') ?? '').includes('text-align:'),
+        [cellAlignExplicitAttr]: String(token.attrGet('style') ?? '').includes('text-align:'),
       }),
     }));
     builder.overrideNodeSerializerSpec(cell, () => serializeTableCell);

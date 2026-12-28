@@ -34,6 +34,7 @@ export type MenuLabels = {
   toggleTheme: string;
   spellCheck: string;
   toggleOutline: string;
+  toggleReading: string;
 };
 
 const messages = {
@@ -80,6 +81,10 @@ const messages = {
     defaultEditorMode: 'Default editor mode',
     modeWysiwyg: 'WYSIWYG',
     modeMarkup: 'Markup',
+    modeReading: 'Read',
+    returnToEditor: 'Return to editing',
+    readOnly: 'Read only',
+    findInDocument: 'Find in document',
     defaultModeHint: 'Default mode applies to the next opened document.',
     openBehavior: 'Opening documents',
     openBehaviorNewWindow: 'New window',
@@ -129,6 +134,10 @@ const messages = {
     defaultEditorMode: 'Режим редактора по умолчанию',
     modeWysiwyg: 'WYSIWYG',
     modeMarkup: 'Разметка',
+    modeReading: 'Чтение',
+    returnToEditor: 'Вернуться к редактированию',
+    readOnly: 'Только чтение',
+    findInDocument: 'Найти в документе',
     defaultModeHint: 'Режим по умолчанию применяется к следующему открытому документу.',
     openBehavior: 'Открытие документов',
     openBehaviorNewWindow: 'Новое окно',
@@ -169,6 +178,7 @@ const menuLabels: Record<Lang, MenuLabels> = {
     toggleTheme: 'Toggle Theme',
     spellCheck: 'Check Spelling',
     toggleOutline: 'Document Outline',
+    toggleReading: 'Reading Mode',
   },
   ru: {
     preferences: 'Настройки…',
@@ -201,6 +211,7 @@ const menuLabels: Record<Lang, MenuLabels> = {
     toggleTheme: 'Переключить тему',
     spellCheck: 'Проверка орфографии',
     toggleOutline: 'Структура документа',
+    toggleReading: 'Режим чтения',
   },
 };
 

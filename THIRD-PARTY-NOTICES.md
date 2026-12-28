@@ -15,15 +15,22 @@ permission notices are reproduced below as required by the MIT License.
 - `@gravity-ui/markdown-editor` — Copyright (c) 2022 YANDEX LLC
 - `@gravity-ui/uikit` — Copyright (c) 2021 YANDEX LLC
 - `@gravity-ui/components` — Copyright (c) 2023 YANDEX LLC
-- `@gravity-ui/markdown-editor-latex-extension` — Copyright (c) 2022 YANDEX LLC
+- `@gravity-ui/markdown-editor-yfm-folding-heading-extension`,
+  `@gravity-ui/markdown-editor-yfm-latex-extension`,
+  `@gravity-ui/markdown-editor-yfm-mermaid-extension` — Copyright (c) 2022 YANDEX LLC
+- `@gravity-ui/markdown-viewer`, `@gravity-ui/markdown-viewer-yfm-latex-extension`,
+  `@gravity-ui/markdown-viewer-yfm-mermaid-extension` — Copyright (c) 2022 YANDEX LLC
 
 ## Diplodoc / YFM (YANDEX LLC) — MIT
 
 - `@diplodoc/transform` — Copyright (c) 2020 YANDEX LLC
 - `@diplodoc/cut-extension`, `@diplodoc/file-extension`,
-  `@diplodoc/folding-headings-extension`, `@diplodoc/html-extension`,
+  `@diplodoc/folding-headings-extension`, `@diplodoc/color-extension`,
   `@diplodoc/latex-extension`, `@diplodoc/mermaid-extension`,
-  `@diplodoc/quote-link-extension`, `@diplodoc/tabs-extension` — Copyright (c) YANDEX LLC
+  `@diplodoc/notes-extension`, `@diplodoc/tabs-extension` — Copyright (c) YANDEX LLC
+
+The application also includes the browser Transform distribution's third-party
+license file as `DIPLODOC-LICENSES.txt`.
 
 ### MIT License (applies to the Gravity UI and Diplodoc packages above)
 

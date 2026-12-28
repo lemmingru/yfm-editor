@@ -1,11 +1,6 @@
 import React from 'react';
 import {
-  configure as configureMarkdownEditor,
-  Lang as MarkdownEditorLang,
-} from '@gravity-ui/markdown-editor';
-import {
   configure as configureGravity,
-  Lang as GravityLang,
   Button,
   Modal,
   SegmentedRadioGroup,
@@ -21,7 +16,7 @@ import {homeDir} from '@tauri-apps/api/path';
 import {ask, message} from '@tauri-apps/plugin-dialog';
 import {EditorPane} from '@yfm-editor/core';
 import {createImageResolver} from './documentImages';
-import type {CopyAgentContextResult} from '@yfm-editor/core';
+import type {CopyAgentContextResult, EditingMode} from '@yfm-editor/core';
 import {
   fetchFile,
   saveFile,
@@ -85,8 +80,7 @@ function prettifyDir(dir: string, home: string): string {
 function configureUiLang(lang: ReturnType<typeof resolveLang>) {
   if (configuredLang === lang) return;
   configuredLang = lang;
-  configureGravity({lang: lang as GravityLang, fallbackLang: GravityLang.En});
-  configureMarkdownEditor({lang: lang as MarkdownEditorLang});
+  configureGravity({lang, fallbackLang: 'en'});
 }
 
 function showCopyAgentContextToast(
@@ -180,7 +174,10 @@ function Workspace({
   const [markup, setMarkup] = React.useState<string>('');
   const [dirty, setDirty] = React.useState(false);
   const [docKey, setDocKey] = React.useState(0);
-  const [activeMode, setActiveMode] = React.useState<EditorMode>(prefs.defaultMode);
+  const defaultEditingMode: EditingMode = prefs.defaultMode === 'markup' ? 'markup' : 'wysiwyg';
+  const [activeMode, setActiveMode] = React.useState<EditingMode>(defaultEditingMode);
+  const [reading, setReading] = React.useState(false);
+  const toggleReading = () => setReading((value) => !value);
   const [zoomIndex, setZoomIndex] = React.useState(DEFAULT_ZOOM_INDEX);
   const zoomPercent = ZOOM_LEVELS[zoomIndex];
   const [prefsOpen, setPrefsOpen] = React.useState(false);
@@ -241,13 +238,14 @@ function Workspace({
           setFilePath(path);
           setOutlineOpen(loadOutlineOpen(path));
           setDirty(false);
-          setActiveMode(prefs.defaultMode);
+          setActiveMode(defaultEditingMode);
+          setReading(prefs.defaultMode === 'reading');
           setDocKey((k) => k + 1);
           rememberPath(path);
         })
         .catch((e) => message(e.message, {title: t('openFailed'), kind: 'error'}));
     },
-    [prefs.defaultMode, rememberPath, t],
+    [prefs.defaultMode, defaultEditingMode, rememberPath, t],
   );
 
   // Re-read the open file from disk, replacing the editor contents in place
@@ -310,9 +308,10 @@ function Workspace({
     setFilePath(null);
     setOutlineOpen(false);
     setDirty(false);
-    setActiveMode(prefs.defaultMode);
+    setActiveMode(defaultEditingMode);
+    setReading(false);
     setDocKey((k) => k + 1);
-  }, [canReuseCurrentWindow, confirmDiscard, prefs.defaultMode, prefs.openBehavior, t]);
+  }, [canReuseCurrentWindow, confirmDiscard, defaultEditingMode, prefs.openBehavior, t]);
 
   const writeTo = React.useCallback(
     (path: string, value: string) => {
@@ -432,6 +431,7 @@ function Workspace({
     'toggle-theme': () =>
       onUpdatePrefs({theme: resolvedTheme === 'light' ? 'dark' : 'light'}),
     'toggle-spellcheck': () => onUpdatePrefs({spellcheck: !prefs.spellcheck}),
+    'toggle-reading': toggleReading,
     'toggle-outline': () => handleOutlineChange(!outlineOpen),
     quit: handleQuit,
     'recent-clear': clearRecentFiles,
@@ -567,11 +567,16 @@ function Workspace({
   return (
     <div className="app" style={{'--document-zoom': zoomPercent / 100} as React.CSSProperties}>
       <EditorPane
-        key={`${docKey}:${activeMode}:${prefs.spellcheck}`}
+        key={docKey}
         markup={markup}
         resolveImageSrc={resolveImageSrc}
         imageLabels={{unavailable: t('imageUnavailable'), retry: t('imageRetry')}}
         mode={activeMode}
+        reading={reading}
+        onToggleReading={toggleReading}
+        readLabel={t('modeReading')}
+        editLabel={t('returnToEditor')}
+        findLabel={t('findInDocument')}
         spellcheck={prefs.spellcheck}
         outlineOpen={outlineOpen}
         onOutlineOpenChange={handleOutlineChange}
@@ -606,6 +611,7 @@ function Workspace({
         ) : (
           <span className="statusbar__path statusbar__path_muted">{t('unsavedLocation')}</span>
         )}
+        {reading && <span className="statusbar__reading" role="status">{t('readOnly')}</span>}
         <output className="statusbar__zoom" aria-label={t('documentZoom')}>
           {zoomPercent}%
         </output>
@@ -634,7 +640,7 @@ function PreferencesModal({
   const {t} = useI18n();
 
   return (
-    <Modal open={open} onClose={onClose}>
+    <Modal open={open} onOpenChange={(visible) => {if (!visible) onClose();}}>
       <div className="prefs">
         <Text variant="header-1">{t('preferences')}</Text>
         <div className="prefs__row">
@@ -669,6 +675,7 @@ function PreferencesModal({
             options={[
               {value: 'wysiwyg', content: t('modeWysiwyg')},
               {value: 'markup', content: t('modeMarkup')},
+              {value: 'reading', content: t('modeReading')},
             ]}
           />
         </div>

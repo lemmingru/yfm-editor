@@ -1,7 +1,8 @@
 import {describe, expect, it} from 'vitest';
-import type {Extension} from '@gravity-ui/markdown-editor';
-import {ExtensionsManager} from '@gravity-ui/markdown-editor/_/core/index.js';
-import {FullSpecsPreset} from '@gravity-ui/markdown-editor/_/presets/full-specs.js';
+import type {Extension} from '@gravity-ui/markdown-editor/wysiwyg/core';
+import {ExtensionsManager} from '@gravity-ui/markdown-editor/wysiwyg/core';
+import {FoldingHeadingSpecs} from '@gravity-ui/markdown-editor-yfm-folding-heading-extension/wysiwyg/specs';
+import {FullSpecsPreset} from '@gravity-ui/markdown-editor/_/wysiwyg/presets/full-specs.js';
 import {EditorState, TextSelection} from '@gravity-ui/markdown-editor/pm/state';
 import {EditorView} from '@gravity-ui/markdown-editor/pm/view';
 import {GitFriendlyFormatting, wysiwygEscapeConfig} from './markdownFormatting';
@@ -10,6 +11,7 @@ import {OutlineSourceLines, buildOutlineTree, collectHeadings, navigateVisualHea
 const extensions: Extension = (builder) => {
   builder.use(FullSpecsPreset, {color: {}});
   builder.use(GitFriendlyFormatting);
+  builder.use(FoldingHeadingSpecs);
   builder.use(OutlineSourceLines);
 };
 const {markupParser, serializer} = ExtensionsManager.process(extensions, {

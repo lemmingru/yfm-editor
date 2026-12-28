@@ -1,6 +1,8 @@
 import React from 'react';
+import {revealYfmElement} from '@gravity-ui/markdown-viewer';
 import {Button} from '@gravity-ui/uikit';
-import type {MarkdownEditorInstance, Parser} from '@gravity-ui/markdown-editor';
+import type {MarkdownEditorInstance} from '@gravity-ui/markdown-editor';
+import type {Parser} from '@gravity-ui/markdown-editor/wysiwyg/core';
 import {EditorView as CodeMirrorView} from '@codemirror/view';
 import type {EditorView as VisualView} from '@gravity-ui/markdown-editor/pm/view';
 import {
@@ -74,10 +76,15 @@ type OutlineEditor = MarkdownEditorInstance & {
   wysiwygEditor: {parser: Parser};
 };
 
+const readerHeadings = (root: HTMLElement | null) =>
+  Array.from(root?.querySelectorAll<HTMLElement>('.preview :is(h1,h2,h3,h4,h5,h6)') ?? []);
+
 export function DocumentOutline({
   editor,
   editorRoot,
+  readMarkup,
 }: {
+  readMarkup: string | null;
   editor: MarkdownEditorInstance;
   editorRoot: React.RefObject<HTMLDivElement>;
 }) {
@@ -97,6 +104,14 @@ export function DocumentOutline({
 
   React.useEffect(() => {
     if (!open) return;
+    destinationRef.current = null;
+    if (readMarkup !== null) {
+      setHeadings(readerHeadings(editorRoot.current).map((element, index) => ({
+        title: previewHeadingText(element), level: Number(element.tagName[1]), pos: index, line: null,
+      })));
+      setParseFailed(false);
+      return;
+    }
     let timer: ReturnType<typeof setTimeout>;
     const refresh = () => {
       try {
@@ -130,7 +145,7 @@ export function DocumentOutline({
       editor.off('change', onChange);
       editor.off('change-editor-mode', onModeChange);
     };
-  }, [open, editor, bundle]);
+  }, [open, editor, bundle, editorRoot, readMarkup]);
 
   React.useEffect(() => {
     const root = editorRoot.current;
@@ -144,7 +159,8 @@ export function DocumentOutline({
       }
       const toolbar = root.querySelector<HTMLElement>('[data-layout="sticky-toolbar"]');
       const visualDom = bundle._wysiwygView?.dom;
-      const scroller = editor.currentMode === 'markup'
+      const rendered = readMarkup !== null ? readerHeadings(root) : null;
+      const scroller = rendered ? root : editor.currentMode === 'markup'
         ? bundle.cm.scrollDOM
         : visualDom ? headingScrollContainer(visualDom, root) : root;
       const top = Math.max(scroller.getBoundingClientRect().top,
@@ -156,7 +172,11 @@ export function DocumentOutline({
       for (let index = 0; index < headings.length; index++) {
         const heading = headings[index];
         let headingTop: number;
-        if (editor.currentMode === 'markup') {
+        if (rendered) {
+          const element = rendered[index];
+          if (!element?.getClientRects().length) continue;
+          headingTop = element.getBoundingClientRect().top;
+        } else if (editor.currentMode === 'markup') {
           if (heading.line === null || heading.line >= bundle.cm.state.doc.lines) continue;
           const pos = bundle.cm.state.doc.line(heading.line + 1).from;
           headingTop = bundle.cm.documentTop + bundle.cm.lineBlockAt(pos).top;
@@ -189,9 +209,20 @@ export function DocumentOutline({
       root.removeEventListener('scroll', schedule, true);
       interactions.forEach((event) => root.removeEventListener(event, followScroll));
     };
-  }, [headings, open, editor, bundle, editorRoot]);
+  }, [headings, open, editor, bundle, editorRoot, readMarkup]);
 
   const navigate = (index: number) => {
+    if (readMarkup !== null) {
+      const root = editorRoot.current;
+      const target = readerHeadings(root)[index];
+      if (!root || !target) return;
+      revealYfmElement(target, {root});
+      scrollHeadingIntoView(target, root);
+      destinationRef.current = index;
+      setActiveIndex(index);
+      if (window.matchMedia('(max-width: 800px)').matches) toggle();
+      return;
+    }
     if (editor.previewVisible) {
       editor.changePreviewVisible(false);
       requestAnimationFrame(() => navigate(index));
@@ -239,7 +270,8 @@ export function DocumentOutline({
 
   const close = () => {
     toggle();
-    editorRoot.current?.querySelector<HTMLButtonElement>('.document-outline-toggle')?.focus();
+    editorRoot.current?.closest('.document-workspace')
+      ?.querySelector<HTMLButtonElement>('.document-outline-toggle')?.focus();
   };
 
   const renderBranches = (branches: OutlineBranch[]): React.ReactNode => (
@@ -287,6 +319,7 @@ export function DocumentOutline({
     <nav id={panelId} className="document-outline" aria-label={labels.title} hidden={!open}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
+          event.preventDefault();
           close();
         }
       }}>

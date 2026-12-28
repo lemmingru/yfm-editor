@@ -1,13 +1,13 @@
 {
   "name": "@yfm-editor/desktop",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.6.4",
   "description": "Native macOS (and cross-platform) editor for Markdown / YFM files, built on @yfm-editor/core and Tauri 2.",
   "license": "MIT",
   "author": "Alexey Melekhin",
   "repository": {
     "type": "git",
-    "url": "https://github.com/alxmelekhin/yfm-editor.git"
+    "url": "https://github.com/lemmingru/yfm-editor.git"
   },
   "type": "module",
   "scripts": {
@@ -23,20 +23,20 @@
     "app:build": "node scripts/run-tauri.mjs build"
   },
   "dependencies": {
-    "@gravity-ui/uikit": "^7.51.1",
-    "@tauri-apps/api": "^2.12.4",
-    "@tauri-apps/plugin-dialog": "^2.8.3",
+    "@gravity-ui/uikit": "^8.4.0",
+    "@tauri-apps/api": "~2.12.5",
+    "@tauri-apps/plugin-dialog": "~2.8.4",
     "@yfm-editor/core": "*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.12.4",
+    "@tauri-apps/cli": "~2.12.6",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
-    "@vitejs/plugin-react": "^6.1.2",
+    "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "^28.1.0",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

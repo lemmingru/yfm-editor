@@ -2,14 +2,14 @@
 
 **English** | [Русский](README.ru.md)
 
-Version **0.5.2** · [Changelog](CHANGELOG.md)
+Version **0.6.4** · [Changelog](CHANGELOG.md)
 
 A native macOS (and cross-platform) editor for Markdown files written in
 [YFM](https://ydocs.tech) (Yandex Flavored Markdown), built on
 [`@gravity-ui/markdown-editor`](https://github.com/gravity-ui/markdown-editor)
 and packaged with [Tauri 2](https://v2.tauri.app).
 
-Supports WYSIWYG + raw-markup + split-preview editing, with native handling of
+Supports WYSIWYG, raw Markdown, split preview and reading mode, with native handling of
 YFM **multiline tables**, **cuts** (`{% cut %}`), **notes** (`{% note %}`), tabs,
 files, LaTeX and Mermaid. Native spell checking and an English/Russian interface
 are built in.
@@ -112,6 +112,12 @@ To make the app the default Markdown handler: in Finder, right-click a `.md` fil
 
 ## Use
 
+**Saving files since 0.6.0.** WYSIWYG uses Gravity UI Editor 16 and Diplodoc 5.
+Saving can rewrite image sizes as `{width="640" height="320"}` and table cell
+alignment as `halign` and `valign`. Use `{#chapter}` for heading anchors.
+Generic Markdown attributes may become plain text. Review the diff when
+editing older files. Reading mode does not write to disk.
+
 - **File ▸ New** (⌘N), **Open…** (⌘O), **Open Recent**, **Save** (⌘S),
   **Save As…** (⇧⌘S), **Revert to Saved** from the native menu.
 - **View ▸ Toggle Theme** (⇧⌘L) and **Check Spelling** switch the theme and the
@@ -125,6 +131,22 @@ To make the app the default Markdown handler: in Finder, right-click a `.md` fil
   and spell checking.
 - Edit in **WYSIWYG** (default) or **markup**, or open the **split preview** using
   the editor toolbar.
+- Select the book icon or **View ▸ Reading Mode** (⌥⌘R) to read the current
+  draft, including unsaved edits. The book stays highlighted in the toolbar,
+  editing controls and the settings gear are disabled, and the status bar shows **Read only**. Click
+  the book again or press Esc or ⌥⌘R to resume editing with undo history intact.
+- Switching between editing, preview, split view and reading keeps the current
+  passage in view. If the passage cannot be matched, the editor uses the same
+  scroll percentage.
+- In the reader, press ⌘F to find text, then Enter or Shift+Enter to move between
+  matches. Esc closes an open search or dialog first.
+- Choose **Read** in Preferences to open existing files in reading mode.
+  New documents always start in an editable mode.
+- Click a standalone image in the reader or preview to open the gallery. Code
+  blocks have copy and wrapping controls. Use the outline to jump to a section.
+- In WYSIWYG, type `/` and search for `formula`, `diagram`, `table`, `note`,
+  `cut`, `tabs` or `code`. Russian search terms work in English too.
+  Use Shift+Enter for a line break in a checkbox label.
 - Use **View ▸ Zoom In** (⌘+ or ⌘=), **Zoom Out** (⌘−), or **Actual Size** (⌘0)
   to resize document text in the current window. On Windows and Linux, use
   Ctrl in place of ⌘.
@@ -216,12 +238,12 @@ and closing a document.
 - The shared `@yfm-editor/core` package owns `EditorPane` and the YFM editor
   configuration used by the desktop application and future integrations.
   `markdownFormatting.ts` adjusts how the WYSIWYG mode writes markdown back out,
-  so opening and saving a file does not rewrite constructs the author left
-  untouched (escaped characters, table padding, blank lines).
+  to reduce changes to escaped characters, table padding and blank lines.
+  `Preview.tsx` renders both reading mode and the split preview using the
+  browser build of Diplodoc Transform and Gravity UI Markdown Viewer.
 
 ## Roadmap
 
-- Toolbar insert buttons for Mermaid and KaTeX (extensions already bundled).
 - A VS Code extension reusing `@yfm-editor/core`.
 - A signed and notarized build, so no `xattr` step is needed.
 

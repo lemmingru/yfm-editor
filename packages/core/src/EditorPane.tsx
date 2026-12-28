@@ -1,73 +1,58 @@
 import React from 'react';
 import {createPortal} from 'react-dom';
-import {MarkdownEditorView, ToolbarDataType, useMarkdownEditor} from '@gravity-ui/markdown-editor';
-import type {RenderPreview, ToolbarsPreset, ToolbarOrders} from '@gravity-ui/markdown-editor';
-import {LatexExtension} from '@gravity-ui/markdown-editor-latex-extension';
+import {MarkdownEditorView, useMarkdownEditor, type RenderPreview, type ToolbarsPreset} from '@gravity-ui/markdown-editor';
+import {full, type ToolbarOrders} from '@gravity-ui/markdown-editor/toolbars';
 import {
-  latexBlockItemMarkup,
-  latexBlockItemView,
-  latexBlockItemWysiwyg,
-  latexInlineItemMarkup,
-  latexInlineItemView,
-  latexInlineItemWysiwyg,
+  LatexExtension,
+  latexBlockItemMarkup, latexBlockItemView, latexBlockItemWysiwyg,
+  latexInlineItemMarkup, latexInlineItemView, latexInlineItemWysiwyg,
   latexListItemView,
-} from '@gravity-ui/markdown-editor-latex-extension/configs';
-import {
-  mermaidItemMarkup,
-  mermaidItemView,
-  mermaidItemWysiwyg,
-} from '@gravity-ui/markdown-editor/_/modules/toolbars/items.js';
-import {Mermaid} from '@gravity-ui/markdown-editor/extensions/additional/Mermaid/index.js';
-// The `full` preset ships every opensource toolbar button except the formula
-// (math/LaTeX) and Mermaid ones, which the editor supports but leaves out of
-// the default layout. We extend it here so those buttons appear on the toolbar.
-import {full} from '@gravity-ui/markdown-editor/_/modules/toolbars/presets.js';
-import transform from '@diplodoc/transform';
-import defaultPlugins from '@diplodoc/transform/lib/plugins';
-import {transform as latexTransform} from '@diplodoc/latex-extension';
-import {useLatex} from '@diplodoc/latex-extension/react';
-import {transform as mermaidTransform} from '@diplodoc/mermaid-extension';
-import {useMermaid} from '@diplodoc/mermaid-extension/react';
-import {EditorView} from '@codemirror/view';
+} from '@gravity-ui/markdown-editor-yfm-latex-extension';
+import {Mermaid, toolbarMermaidItem} from '@gravity-ui/markdown-editor-yfm-mermaid-extension';
+import {FoldingHeading, toolbarFoldingHeadingItem} from '@gravity-ui/markdown-editor-yfm-folding-heading-extension/wysiwyg';
+import {Preview} from './Preview';
+import {DocumentViewport, viewportMode} from './DocumentViewport';
+import {ViewportSourceLines} from './sourceLines';
+import {ReaderSearch} from './ReaderSearch';
+import {Button} from '@gravity-ui/uikit';
 import {GitFriendlyFormatting, wysiwygEscapeConfig} from './markdownFormatting';
 import type {EditingMode} from './types';
 import {DocumentOutline, OutlineContext, OutlineToggle, type OutlineLabels} from './DocumentOutline';
 import {OutlineSourceLines} from './outlineModel';
 import {
   DocumentImages, DocumentImagesContext, defaultImageLabels, defaultImageResolver,
-  preparePreviewImages, PreviewImages, type ImageLabels, type ImageSourceResolver,
+  type ImageLabels, type ImageSourceResolver,
 } from './documentImages';
 
-// Keep Diplodoc's full YFM support (including multiline tables) and add rich blocks.
-// `bundle`/`validate` are disabled because we render client-side (no file output).
-const previewPlugins = [
-  ...defaultPlugins,
-  latexTransform({bundle: false, validate: false}),
-  mermaidTransform({bundle: false}),
-];
+function ReadButton({reading, label, toggle}: {reading: boolean; label: string; toggle: () => void}) {
+  return (
+    <Button size="s" view="flat" className="reading-toggle" selected={reading}
+      aria-pressed={reading} title={label} aria-label={label} onClick={toggle}>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 4Q5 2 1.5 3v10Q5 12 8 14q3-2 6.5-1V3Q11 2 8 4v10" stroke="currentColor"
+          strokeWidth="1.4" strokeLinejoin="round" />
+      </svg>
+    </Button>
+  );
+}
 
 // A formula dropdown (inline + block) placed right after the code button, so it
 // sits in the same group as `code`, mirroring Yandex Tracker's toolbar layout.
 const mathListOrder = {id: 'math', items: ['mathInline', 'mathBlock']};
-const mermaidOrder = 'mermaid';
 
 const withRichBlocks = (orders: ToolbarOrders): ToolbarOrders =>
   orders.map((group) =>
     group.some((item) => typeof item !== 'string' && item.id === 'code')
-      ? [...group, mathListOrder, mermaidOrder]
+      ? [...group, mathListOrder, 'mermaid']
       : group,
   );
 
 // `full` gives us the standard toolbar; we register rich items/actions and
 // inject the formula and diagram buttons into both main toolbars.
-const toolbarsPreset: ToolbarsPreset = {
+export const toolbarsPreset: ToolbarsPreset = {
   items: {
     ...full.items,
-    outline: {
-      view: {type: ToolbarDataType.ReactComponent},
-      wysiwyg: {width: 28, component: OutlineToggle},
-      markup: {width: 28, component: OutlineToggle},
-    },
+    foldingHeading: toolbarFoldingHeadingItem,
     mathInline: {
       view: latexInlineItemView,
       wysiwyg: latexInlineItemWysiwyg,
@@ -79,18 +64,33 @@ const toolbarsPreset: ToolbarsPreset = {
       markup: latexBlockItemMarkup,
     },
     math: {view: latexListItemView},
-    mermaid: {
-      view: mermaidItemView,
-      wysiwyg: mermaidItemWysiwyg,
-      markup: mermaidItemMarkup,
-    },
+    mermaid: toolbarMermaidItem,
   },
   orders: {
     ...full.orders,
-    wysiwygMain: [['outline'], ...withRichBlocks(full.orders.wysiwygMain)],
-    markupMain: [['outline'], ...withRichBlocks(full.orders.markupMain)],
+    wysiwygSelection: [['foldingHeading', ...full.orders.wysiwygSelection[0]], ...full.orders.wysiwygSelection.slice(1)],
+    wysiwygSlash: [...full.orders.wysiwygSlash, ['mathInline', 'mathBlock', 'mermaid']],
+    wysiwygMain: withRichBlocks(full.orders.wysiwygMain),
+    markupMain: withRichBlocks(full.orders.markupMain),
   },
 };
+
+// Search works in either language, independently of the current UI language.
+const aliases: Record<string, string[]> = {
+  mathInline: ['формула', 'formula', 'latex', 'inline'],
+  mathBlock: ['формула блок', 'block formula', 'latex'],
+  mermaid: ['диаграмма', 'схема', 'diagram'],
+  yfmCut: ['кат', 'спойлер', 'cut'],
+  yfmNote: ['заметка', 'примечание', 'note'],
+  table: ['таблица', 'table'],
+  tabs: ['вкладки', 'табы', 'tabs'],
+  codeBlock: ['код', 'code'],
+  checkbox: ['задача', 'чекбокс', 'task'],
+};
+for (const [id, terms] of Object.entries(aliases)) {
+  const item = toolbarsPreset.items[id];
+  toolbarsPreset.items[id] = {...item, view: {...item.view, aliases: [...(item.view.aliases ?? []), ...terms]}};
+}
 
 // Load the async KaTeX runtime once; it registers itself via window.latexJsonp,
 // serving both the editor's math node views and the split-preview hydration.
@@ -102,54 +102,6 @@ function loadLatexRuntime(): void {
 // Mermaid uses the same async JSONP pattern as the LaTeX extension.
 function loadMermaidRuntime(): void {
   import('@diplodoc/mermaid-extension/runtime');
-}
-
-function renderHtml(markup: string): string {
-  try {
-    const {result} = transform(markup, {plugins: previewPlugins, needTitle: false});
-    return result.html;
-  } catch (e) {
-    return `<pre>Preview error: ${(e as Error).message}</pre>`;
-  }
-}
-
-/** Split-preview pane: renders YFM to HTML and hydrates rich client-side blocks. */
-export function Preview({markup}: {markup: string}) {
-  const ref = React.useRef<HTMLDivElement | null>(null);
-  const [root, setRoot] = React.useState<HTMLDivElement | null>(null);
-  const attachRoot = React.useCallback((element: HTMLDivElement | null) => {
-    ref.current = element;
-    setRoot(element);
-  }, []);
-  const prepared = React.useMemo(() => preparePreviewImages(renderHtml(markup)), [markup]);
-  const html = prepared.html;
-  const runLatex = useLatex();
-  const runMermaid = useMermaid();
-
-  React.useEffect(() => {
-    loadLatexRuntime();
-    loadMermaidRuntime();
-  }, []);
-
-  React.useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const nodes = Array.from(el.querySelectorAll<HTMLElement>('.yfm-latex'));
-    if (nodes.length) runLatex({nodes, throwOnError: false});
-  }, [html, runLatex]);
-
-  React.useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const nodes = Array.from(el.querySelectorAll<HTMLElement>('.mermaid'));
-    if (nodes.length) runMermaid({startOnLoad: false}, {nodes}).catch(() => {});
-  }, [html, runMermaid]);
-
-  return <>
-    <div ref={attachRoot} className="yfm preview"
-      dangerouslySetInnerHTML={{__html: html}} />
-    <PreviewImages root={root} images={prepared.images} />
-  </>;
 }
 
 // The WYSIWYG editor serializes visually-identical documents to slightly
@@ -164,10 +116,11 @@ type Props = {
   imageLabels?: ImageLabels;
   /** Initial editing mode (wysiwyg / markup); applied at mount. */
   mode: EditingMode;
-  /**
-   * Enables native webview spell checking on the editable content. Applied at
-   * mount; the parent remounts (via key) when this changes.
-   */
+  reading?: boolean;
+  onToggleReading?: () => void;
+  readLabel?: string;
+  editLabel?: string;
+  findLabel?: string;
   spellcheck: boolean;
   outlineOpen: boolean;
   onOutlineOpenChange: (open: boolean) => void;
@@ -429,6 +382,11 @@ export function EditorPane({
   resolveImageSrc,
   imageLabels = defaultImageLabels,
   mode,
+  reading: controlledReading,
+  onToggleReading,
+  readLabel = 'Read',
+  editLabel = 'Return to editing',
+  findLabel = 'Find in document',
   spellcheck,
   outlineOpen,
   onOutlineOpenChange,
@@ -442,30 +400,28 @@ export function EditorPane({
   reloadBanner,
 }: Props) {
   const renderPreview = React.useCallback<RenderPreview>(
-    ({getValue}) => <Preview markup={getValue()} />,
+    ({getValue, mode: previewMode}) => <Preview markup={getValue()} split={previewMode === 'split'} />,
     [],
   );
 
-  // CodeMirror forces `spellcheck="false"` on its content; override the facet
-  // to opt back in. ProseMirror is controlled via `baseStyles.attributes` below.
-  const markupSpellcheck = spellcheck
-    ? [
-        EditorView.contentAttributes.of({
-          spellcheck: 'true',
-          autocorrect: 'on',
-          autocapitalize: 'on',
-        }),
-      ]
-    : [];
+  const [localReading, setLocalReading] = React.useState(false);
+  const reading = controlledReading ?? localReading;
+  const toggleReading = onToggleReading ?? (() => setLocalReading((value) => !value));
+  const readerRef = React.useRef<HTMLDivElement>(null);
+  const inputAttributes = React.useMemo(() => ({
+    spellcheck: String(spellcheck),
+    autocorrect: spellcheck ? 'on' : 'off',
+    autocapitalize: spellcheck ? 'on' : 'off',
+  }), [spellcheck]);
 
   const editor = useMarkdownEditor({
     preset: 'full',
     md: {html: true, linkify: true},
     initial: {markup, mode},
-    markupConfig: {renderPreview, splitMode: 'horizontal', extensions: markupSpellcheck},
+    markupConfig: {renderPreview, splitMode: 'horizontal'},
     wysiwygConfig: {
+      tableCellSelection: true,
       escapeConfig: wysiwygEscapeConfig,
-      extensionOptions: {baseStyles: {attributes: {spellcheck: spellcheck ? 'true' : 'false'}}},
       extensions: (builder) => {
         builder.use(LatexExtension, {
           loadRuntimeScript: loadLatexRuntime,
@@ -475,11 +431,26 @@ export function EditorPane({
           loadRuntimeScript: loadMermaidRuntime,
         });
         builder.use(GitFriendlyFormatting);
+        builder.use(FoldingHeading);
         builder.use(DocumentImages);
         builder.use(OutlineSourceLines);
+        builder.use(ViewportSourceLines);
       },
     },
   });
+  // The editor stays mounted so entering reading mode preserves undo, selection and unsaved edits.
+  const [reloadRevision, markReloaded] = React.useReducer((revision: number) => revision + 1, 0);
+  const readMarkup = React.useMemo(
+    () => reading ? editor.getValue() : null,
+    [editor, reading, reloadRevision],
+  );
+  const wasReading = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (reading) readerRef.current?.focus({preventScroll: true});
+    else if (wasReading.current) editor.focus();
+    wasReading.current = reading;
+  }, [editor, reading]);
+  const paneRef = React.useRef<HTMLDivElement>(null);
   const editorRootRef = React.useRef<HTMLDivElement>(null);
   const outlinePanelId = React.useId();
   const outlineContext = React.useMemo(() => ({
@@ -488,8 +459,9 @@ export function EditorPane({
     labels: outlineLabels,
     panelId: outlinePanelId,
   }), [outlineOpen, onOutlineOpenChange, outlineLabels, outlinePanelId]);
-  const [reloadBannerHost, setReloadBannerHost] = React.useState<HTMLDivElement | null>(null);
-  const [reloadBannerPlacementRev, setReloadBannerPlacementRev] = React.useState(0);
+  const [navigationHost, setNavigationHost] = React.useState<HTMLDivElement | null>(null);
+  const [bannerHost, setBannerHost] = React.useState<HTMLDivElement | null>(null);
+  const [layoutRevision, refreshLayout] = React.useReducer((revision: number) => revision + 1, 0);
 
   // Keep the latest parent callbacks in refs so the change subscription below
   // depends only on `editor` and never re-subscribes / re-captures the baseline
@@ -542,9 +514,13 @@ export function EditorPane({
   React.useEffect(() => {
     registerReplaceContent((newMarkup: string) => {
       replacingRef.current = true;
-      editor.replace(newMarkup);
-      baselineRef.current = normalizeMarkup(editor.getValue());
-      replacingRef.current = false;
+      try {
+        editor.replace(newMarkup);
+        markReloaded();
+        baselineRef.current = normalizeMarkup(editor.getValue());
+      } finally {
+        replacingRef.current = false;
+      }
       onDirtyChangeRef.current(false);
     });
   }, [registerReplaceContent, editor]);
@@ -557,8 +533,12 @@ export function EditorPane({
         _wysiwygView?: WysiwygViewLike;
         wysiwygEditor?: WysiwygEditorLike;
       };
-      const context =
-        editor.currentMode === 'markup'
+      const selection = reading ? window.getSelection() : null;
+      const selectedText = selection && readerRef.current?.contains(selection.anchorNode)
+        ? selection.toString().trim() : '';
+      const context = reading
+        ? selectedText && findContextInMarkup(markup, selectedText)
+        : editor.currentMode === 'markup'
           ? editorInternals.cm && getMarkupContext(editorInternals.cm)
           : getWysiwygContext(
               markup,
@@ -567,56 +547,87 @@ export function EditorPane({
             );
 
       if (!context) {
-        return {status: editor.currentMode === 'wysiwyg' ? 'use-markup-mode' : 'no-context'};
+        return {status: !reading && editor.currentMode === 'wysiwyg' ? 'use-markup-mode' : 'no-context'};
       }
       await navigator.clipboard.writeText(formatAgentContext(filePath, context));
       return {status: 'copied', location: formatLocation(filePath, context)};
     });
-  }, [registerCopyAgentContext, editor]);
+  }, [registerCopyAgentContext, editor, reading]);
 
-  // The reload warning belongs to the document, not to the window chrome. Place
-  // it inside the active editor view, immediately after the toolbar, so the
-  // toolbar stays anchored while only the editable area shifts down.
+  // The two navigation buttons must never move into Gravity's overflow menu.
+  // Keep the same host when toggling reading, including in a narrow split pane.
   React.useLayoutEffect(() => {
-    if (!reloadBanner) {
-      setReloadBannerHost(null);
+    const toolbar = paneRef.current?.querySelector<HTMLElement>('[data-layout="sticky-toolbar"]');
+    if (!toolbar) {
+      setNavigationHost(null);
+      setBannerHost(null);
       return;
     }
-
-    const root = editorRootRef.current;
-    const editorView = root?.querySelector<HTMLElement>(
-      '.g-md-wysiwyg-editor, .g-md-markup-editor',
-    );
-    const toolbar = editorView?.querySelector<HTMLElement>(
-      ':scope > .g-md-wysiwyg-editor__toolbar, :scope > .g-md-markup-editor__toolbar',
-    );
-    if (!editorView || !toolbar) {
-      setReloadBannerHost(null);
-      return;
-    }
-
-    const host = document.createElement('div');
-    host.className = 'reload-banner-slot';
-    editorView.insertBefore(host, toolbar.nextSibling);
-    setReloadBannerHost(host);
-
+    const navigation = document.createElement('div');
+    navigation.className = 'document-navigation';
+    toolbar.prepend(navigation);
+    setNavigationHost(navigation);
+    const banner = document.createElement('div');
+    banner.className = 'reload-banner-slot';
+    toolbar.after(banner);
+    setBannerHost(banner);
     return () => {
-      host.remove();
-      setReloadBannerHost((current) => (current === host ? null : current));
+      navigation.remove();
+      banner.remove();
     };
-  }, [reloadBanner, reloadBannerPlacementRev]);
+  }, [editor, layoutRevision]);
 
-  React.useEffect(() => {
-    const updatePlacement = () => setReloadBannerPlacementRev((rev) => rev + 1);
-    editor.on('change-editor-mode', updatePlacement);
-    editor.on('change-toolbar-visibility', updatePlacement);
-    editor.on('change-split-mode-enabled', updatePlacement);
+  React.useLayoutEffect(() => {
+    editor.on('change-editor-mode', refreshLayout);
+    editor.on('change-toolbar-visibility', refreshLayout);
+    editor.on('change-split-mode-enabled', refreshLayout);
+    editor.on('change-preview-visible', refreshLayout);
     return () => {
-      editor.off('change-editor-mode', updatePlacement);
-      editor.off('change-toolbar-visibility', updatePlacement);
-      editor.off('change-split-mode-enabled', updatePlacement);
+      editor.off('change-editor-mode', refreshLayout);
+      editor.off('change-toolbar-visibility', refreshLayout);
+      editor.off('change-split-mode-enabled', refreshLayout);
+      editor.off('change-preview-visible', refreshLayout);
     };
   }, [editor]);
+
+  React.useLayoutEffect(() => {
+    const root = paneRef.current;
+    if (!reading || !root) return;
+    const gear = root.querySelector<HTMLButtonElement>('[data-qa="g-md-settings-button"]');
+    // The native shortcut can enter reading mode while Gravity's menu is open
+    // in a portal outside the toolbar. Close it before blocking its trigger.
+    if (gear && root.ownerDocument.querySelector('.g-popup_open .g-md-settings-content')) {
+      gear.click();
+    }
+    if (gear) gear.disabled = true;
+    // Block keyboard focus as well as clicks, including the overflow menu.
+    const controls = root.querySelectorAll(
+      '.g-md-flex-toolbar, .g-md-editor-settings, .g-md-wysiwyg-editor__editor, .g-md-markup-editor__editor',
+    );
+    // Older WebViews may still dispatch keyboard-generated clicks on inert elements.
+    const blockAction = (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    controls.forEach((element) => {
+      element.setAttribute('inert', '');
+      element.addEventListener('click', blockAction, true);
+    });
+    return () => {
+      if (gear) gear.disabled = false;
+      controls.forEach((element) => {
+        element.removeAttribute('inert');
+        element.removeEventListener('click', blockAction, true);
+      });
+    };
+  }, [reading, layoutRevision]);
+
+  const navigation = (
+    <>
+      <OutlineToggle />
+      <ReadButton reading={reading} label={reading ? editLabel : readLabel} toggle={toggleReading} />
+    </>
+  );
 
   return (
     <OutlineContext.Provider value={outlineContext}>
@@ -625,17 +636,33 @@ export function EditorPane({
         labels: imageLabels,
       }}>
         <div className="document-workspace">
-          <DocumentOutline editor={editor} editorRoot={editorRootRef} />
-          <MarkdownEditorView
-            ref={editorRootRef}
-            className="main__editor"
-            editor={editor}
-            toolbarsPreset={toolbarsPreset}
-            stickyToolbar
-            autofocus
-          />
+          <DocumentOutline editor={editor} editorRoot={reading ? readerRef : editorRootRef} readMarkup={readMarkup} />
+          <DocumentViewport pane={paneRef} editor={editor} mode={viewportMode(editor, reading)}>
+            <div ref={paneRef} className={reading ? 'document-pane document-pane_reading' : 'document-pane'}>
+              {navigationHost ? createPortal(navigation, navigationHost) : reading && (
+                <div className="document-navigation document-navigation_standalone">{navigation}</div>
+              )}
+              <MarkdownEditorView
+                ref={editorRootRef}
+                className="main__editor"
+                contenteditableAttributes={inputAttributes}
+                editor={editor}
+                toolbarsPreset={toolbarsPreset}
+                stickyToolbar
+                autofocus={!reading}
+              />
+              {reloadBanner && (bannerHost ? createPortal(reloadBanner, bannerHost) : reloadBanner)}
+              {readMarkup !== null && (
+                <section className="reader" aria-label={readLabel}>
+                  <ReaderSearch root={readerRef} label={findLabel} markup={readMarkup} onExit={toggleReading} />
+                  <div className="reader__body main__editor" ref={readerRef} tabIndex={-1}>
+                    <Preview markup={readMarkup} />
+                  </div>
+                </section>
+              )}
+            </div>
+          </DocumentViewport>
         </div>
-        {reloadBanner && reloadBannerHost ? createPortal(reloadBanner, reloadBannerHost) : null}
       </DocumentImagesContext.Provider>
     </OutlineContext.Provider>
   );

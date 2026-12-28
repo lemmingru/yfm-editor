@@ -1,8 +1,8 @@
 import React from 'react';
 import {createPortal} from 'react-dom';
-import type {ExtensionAuto} from '@gravity-ui/markdown-editor';
-import {reactNodeViewFactory, type ReactNodeViewProps} from '@gravity-ui/markdown-editor/_/react-utils/index.js';
-import {ImageNodeView, cnImgSizeNodeView} from '@gravity-ui/markdown-editor/extensions/yfm/ImgSize/plugins/ImgSizeNodeView/NodeView.js';
+import type {ExtensionAuto} from '@gravity-ui/markdown-editor/wysiwyg/core';
+import {reactNodeViewFactory, type ReactNodeViewProps} from '@gravity-ui/markdown-editor/wysiwyg/react-utils';
+import {ImageNodeView, cnImgSizeNodeView} from '@gravity-ui/markdown-editor/_/wysiwyg/extensions/yfm/ImgSize/plugins/ImgSizeNodeView/NodeView.js';
 
 export type ImageSourceResolver = (src: string) => string | Promise<string>;
 export type ImageLabels = {unavailable: string; retry: string};
@@ -111,6 +111,12 @@ function PreviewImage({src, alt, title, width, height, className, style}: Previe
 export function preparePreviewImages(html: string) {
   const template = document.createElement('template');
   template.innerHTML = html;
+  template.content.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((link) => {
+    if (/^https?:\/\//i.test(link.getAttribute('href') ?? '')) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+  });
   const images: PreviewImageData[] = [];
   template.content.querySelectorAll('img').forEach((img) => {
     const style = Object.fromEntries(Array.from(img.style, (property) => [

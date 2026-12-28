@@ -3,8 +3,6 @@
 import type {EditorMode} from '@yfm-editor/core';
 
 export type {EditorMode};
-/** @deprecated Kept as an alias; documents always open in an editable mode now. */
-export type EditingMode = EditorMode;
 export type ThemePref = 'light' | 'dark' | 'system';
 export type LanguagePref = 'en' | 'ru' | 'system';
 export type OpenBehaviorPref = 'newWindow' | 'sameWindow';
@@ -36,8 +34,7 @@ export function loadPreferences(): Preferences {
     if (!raw) return {...DEFAULTS};
     const stored = JSON.parse(raw) as Partial<Preferences>;
     const merged = {...DEFAULTS, ...stored};
-    // Migrate the retired read-only 'view' default to an editable mode.
-    if (merged.defaultMode !== 'markup' && merged.defaultMode !== 'wysiwyg') {
+    if (merged.defaultMode !== 'markup' && merged.defaultMode !== 'wysiwyg' && merged.defaultMode !== 'reading') {
       merged.defaultMode = DEFAULTS.defaultMode;
     }
     if (merged.language !== 'en' && merged.language !== 'ru' && merged.language !== 'system') {
